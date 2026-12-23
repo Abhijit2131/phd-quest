@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhD Quest</title>
+<meta name="description" content="A private-by-default thesis planner: plan, writing studio and work log that keep data on your own device.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#e3120b">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://api.github.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#eef1f3);--mute:light-dark(#5b6670,#9fb0bb);--red:light-dark(#e3120b,#ff5a4f);--slate:light-dark(#2e6f8e,#7cc0e0);--panel:light-dark(#e3ecf0,#1a2730);--line:light-dark(#cfd8dd,#2b3a44);--ok:light-dark(#1d7a46,#5fd39a);--card:light-dark(#fff,#142028)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:clamp(24px,3.4vw,32px);margin:28px 0 12px}h3{font-size:20px}
+a{color:var(--slate)}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:14px;min-height:60px;flex-wrap:wrap;padding-block:6px}
+.tab-red{background:var(--red);color:#fff;font-weight:600;padding:6px 12px;font-size:15px}
+nav{display:flex;gap:4px;overflow-x:auto;flex:1}
+nav a{flex:none;text-decoration:none;color:var(--ink);padding:10px 12px;border-bottom:3px solid transparent;white-space:nowrap;font-weight:500}
+nav a[aria-current]{border-color:var(--red)}
+#sync{font-size:14px;color:var(--mute);display:flex;align-items:center;gap:8px}
+#sync .dot{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}
+#sync[data-s=ok] .dot{background:var(--ok)}#sync[data-s=busy] .dot{background:var(--slate)}#sync[data-s=dirty] .dot{background:#d99a00}#sync[data-s=err] .dot{background:var(--red)}
+button,.btn{font:inherit;font-size:15px;font-weight:500;min-height:44px;padding:8px 16px;border-radius:4px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--red);border-color:var(--red);color:#fff}
+button.ghost{white-space:nowrap;border-color:transparent;color:var(--slate);padding-inline:8px}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--slate);outline-offset:2px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink);min-height:44px}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:12px}label>input,label>select,label>textarea{margin-top:4px;color:var(--ink)}
+.hero{background:var(--panel);padding:28px 0 30px}
+.herogrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px;align-items:end}
+.sub{color:var(--mute);font-size:17px;margin-top:8px}
+.strip{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:4px;margin-top:22px}
+.strip div{height:44px;background:var(--bg);border:1px solid var(--line);position:relative;font-size:12px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px;color:var(--mute)}
+.strip div i{position:absolute;left:0;right:0;bottom:0;background:var(--slate);opacity:.35}
+.strip div.now{border:2px solid var(--red);color:var(--ink);font-weight:600}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px}
+.fig b{display:block;font-family:"Source Serif 4",serif;font-size:38px;line-height:1}
+.fig span{font-size:14px;color:var(--mute)}
+.fig b.red{color:var(--red)}
+.cards{display:grid;gap:14px}
+.card{border-top:1px solid var(--ink);padding:16px 0 18px}
+.card .meta{font-size:14px;color:var(--mute);display:flex;gap:10px;flex-wrap:wrap}
+.card h3{margin:6px 0}
+.card.done h3{text-decoration:line-through;color:var(--mute)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.tag{font-size:13px;padding:2px 8px;border-radius:3px;background:var(--panel);color:var(--ink)}
+.tag.red{background:var(--red);color:#fff}.tag.ok{background:var(--ok);color:#fff}
+.guide{background:var(--panel);padding:16px;margin-top:12px}
+.guide ol{margin:6px 0 0;padding-left:22px}
+.ai{white-space:pre-wrap;margin-top:12px;border-left:3px solid var(--slate);padding:4px 0 4px 14px}
+.note{font-size:14px;color:var(--mute)}
+.two{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:28px}
+.list button.item{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 4px;background:none}
+.list button.item[aria-current]{background:var(--panel)}
+.list .item small{display:block;color:var(--mute);font-size:13px}
+#ed-text{min-height:52vh;font-family:"Source Serif 4",Georgia,serif;font-size:18px;line-height:1.6}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 14px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:40px;padding:6px 12px;border-color:var(--line)}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600;font-size:14px}
+.day h3{border-bottom:2px solid var(--ink);padding-bottom:6px;margin-top:24px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.day h3 small{font-family:Inter,sans-serif;font-size:14px;color:var(--mute);font-weight:400}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.trow select{width:auto;min-width:150px}
+.trow .t.done{text-decoration:line-through;color:var(--mute)}
+dialog{border:1px solid var(--ink);border-radius:6px;background:var(--bg);color:var(--ink);max-width:560px;width:calc(100% - 32px);padding:22px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.banner{background:var(--red);color:#fff;padding:10px 0;font-size:15px}.banner a{color:#fff}
+.banner button{border-color:#fff;color:#fff;background:transparent;min-height:36px;padding:4px 12px;margin-left:8px}
+footer{border-top:1px solid var(--line);margin-top:48px;padding:20px 0 40px;color:var(--mute);font-size:14px}
+.hide{display:none!important}
+.steps li{margin-bottom:10px}
+@media(max-width:820px){nav{order:3;flex-basis:100%}#sync{margin-left:auto}.herogrid,.two{grid-template-columns:minmax(0,1fr)}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}.strip div{height:34px;font-size:11px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.grid2,.grid3{grid-template-columns:minmax(0,1fr)}.trow{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.card,.trow{transition:opacity .2s}}
+</style></head>
+<body>
+<header><div class="wrap bar">
+  <span class="tab-red">PhD Quest</span>
+  <nav id="nav"><a href="#today">Today</a><a href="#plan">Plan</a><a href="#write">Write</a><a href="#log">Work log</a><a href="#help">Backup &amp; help</a></nav>
+  <div id="sync" data-s="busy" role="status"><span class="dot"></span><span id="sync-t">Starting…</span><button class="ghost" id="sync-now" type="button">Back up</button></div>
+</div></header>
+<div id="banner" class="banner hide"><div class="wrap" id="banner-t"></div></div>
+
+<main>
+<section id="v-today">
+  <div id="welcome" class="wrap hide">
+    <h1 style="margin-top:28px">Welcome to PhD Quest</h1>
+    <p class="sub">This website opens empty. Your plan, drafts and work log are kept on this device, not on the website.</p>
+    <div class="cards" style="margin-top:20px">
+      <div class="card"><h3>I already use PhD Quest</h3><p>Choose your latest PhDQuest-web or PhDQuest-phone file. On a phone, the file picker can open Google Drive.</p><button type="button" class="pri" data-file>Bring in my file</button></div>
+      <div class="card"><h3>I set up automatic saving before</h3><p>Connect the same private GitHub repository to load everything.</p><button type="button" data-ghset>Connect GitHub</button></div>
+      <div class="card"><h3>I am starting fresh</h3><p>If you use the phone app, bring in its file instead, so the two match.</p><button type="button" data-blank>Start an empty plan</button></div>
+    </div>
+  </div>
+  <div id="t-main">
+  <div class="hero"><div class="wrap herogrid">
+    <div><h1 id="t-day">Your thesis sprint</h1><p class="sub" id="t-sub"></p><div class="strip" id="t-strip" aria-label="Sprint days"></div></div>
+    <div class="figs" id="t-figs"></div>
+  </div></div>
+  <div class="wrap">
+    <h2>Today's missions</h2>
+    <p class="note" id="t-note"></p>
+    <div class="cards" id="t-list"></div>
+    <div id="t-over"></div>
+  </div>
+  </div>
+</section>
+
+<section id="v-plan" class="hide"><div class="wrap">
+  <h2>The plan</h2>
+  <p class="note">Change a mission's status here or tick it off on Today. The phone app re-plans the remaining days when it brings these changes in.</p>
+  <details id="addtask"><summary><b>Add a mission</b></summary>
+    <form id="taskform" class="guide">
+      <label>What needs doing<input id="nt-title" required maxlength="200"></label>
+      <div class="grid3">
+        <label>Day of the sprint<select id="nt-day"></select></label>
+        <label>Minutes it needs<input id="nt-min" type="number" min="5" max="300" value="30"></label>
+        <label>Part of the thesis<select id="nt-cat"></select></label>
+      </div>
+      <label>Deliverable (what exists when it is done)<input id="nt-del" maxlength="300"></label>
+      <label><input id="nt-must" type="checkbox" checked style="width:auto;min-height:0"> Needed for the first draft</label>
+      <button class="pri" type="submit">Add mission</button>
+    </form>
+  </details>
+  <div id="p-days"></div>
+</div></section>
+
+<section id="v-write" class="hide"><div class="wrap">
+  <h2>Writing studio</h2>
+  <div class="two">
+    <div>
+      <button class="pri" id="d-new" type="button" style="width:100%">New draft</button>
+      <div class="list" id="d-list" style="margin-top:12px"></div>
+      <h3 style="margin-top:28px">Chapters</h3>
+      <div id="d-chap" class="note"></div>
+    </div>
+    <div id="ed" class="hide">
+      <div class="grid2">
+        <label>Title<input id="ed-title" maxlength="200"></label>
+        <label>Chapter / area<select id="ed-area"></select></label>
+      </div>
+      <textarea id="ed-text" aria-label="Draft text" placeholder="Write here. Mark anything you still have to check with [VERIFY] and missing sources with [CITATION NEEDED]."></textarea>
+      <div class="row"><span class="note" id="ed-wc">0 words</span><span class="note" id="ed-saved"></span></div>
+      <div class="row">
+        <button type="button" id="ed-copy">Copy text</button>
+        <button type="button" id="ed-doc">Download Word (.doc)</button>
+        <button type="button" id="ed-md">Download .md</button>
+        <button type="button" class="ghost" id="ed-del">Delete</button>
+      </div>
+      <div class="guide" id="ed-ai">
+        <b>Write with an AI assistant</b>
+        <p class="note" style="margin:4px 0 10px">Each button copies a ready-made prompt with this draft and your thesis details. Paste it into any AI assistant you use, then paste the answer back here. Nothing is sent from this website. Check every fact yourself.</p>
+        <div class="chips" id="ed-acts"></div>
+        <div class="ai hide" id="ed-out"></div>
+      </div>
+    </div>
+    <div id="ed-empty" class="note">Pick a draft or start a new one.</div>
+  </div>
+</div></section>
+
+<section id="v-log" class="hide"><div class="wrap">
+  <h2>Daily work log</h2>
+  <form id="logform" class="guide">
+    <div class="grid3">
+      <label>Date<input id="l-date" type="date" required></label>
+      <label>Start time<input id="l-start" type="time"></label>
+      <label>End time<input id="l-end" type="time"></label>
+      <label>Minutes<input id="l-min" type="number" min="0" max="1440"></label>
+      <label>Activity<select id="l-act"></select></label>
+      <label>Thesis chapter / area<select id="l-area"></select></label>
+    </div>
+    <label>What I worked on<input id="l-title" maxlength="200" required></label>
+    <label>Details<textarea id="l-det" rows="2"></textarea></label>
+    <label>Output / deliverable<input id="l-out" maxlength="300"></label>
+    <div class="grid3">
+      <label>Words written<input id="l-words" type="number" min="0"></label>
+      <label>Papers read<input id="l-papers" type="number" min="0"></label>
+      <label>Status<select id="l-status"></select></label>
+    </div>
+    <div class="grid2">
+      <label>Problems / blockers<input id="l-prob"></label>
+      <label>Next steps<input id="l-next"></label>
+    </div>
+    <div class="grid2">
+      <label>Focus (1–5)<select id="l-focus"><option value="0">Not rated</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      <label>Linked mission<select id="l-task"></select></label>
+    </div>
+    <input type="hidden" id="l-id">
+    <div class="row"><button class="pri" type="submit" id="l-save">Save entry</button><button type="button" class="ghost hide" id="l-cancel">Cancel edit</button></div>
+  </form>
+  <div class="row">
+    <button type="button" id="l-xlsx">Download Excel (.xlsx)</button>
+  </div>
+  <div id="l-list"></div>
+</div></section>
+
+<section id="v-help" class="hide"><div class="wrap">
+  <h2>Backup</h2>
+  <p id="h-state"></p>
+  <div class="row"><button type="button" class="pri" id="b-save">Save a backup file</button><button type="button" data-file>Bring in a file</button></div>
+  <p class="note">Clearing this browser's site data deletes what is stored here, so keep a backup file or turn on automatic saving.</p>
+  <h2>Automatic saving</h2>
+  <p>Optional. Saves every change to a <b>private</b> GitHub repository of yours, so all your devices show the same data.</p>
+  <p id="h-gh"></p>
+  <div class="row"><button type="button" data-ghset>Set up</button><button type="button" class="ghost hide" id="gh-off">Turn off on this device</button></div>
+  <h2>Working with the phone app</h2>
+  <ol class="steps">
+    <li><b>Phone to website:</b> tap Bring in a file and choose PhDQuest-phone.json, the file the app saves in Google Drive.</li>
+    <li><b>Website to phone:</b> tap Save a backup file, then in the app tap Get updates and choose the newest PhDQuest-web file in Downloads.</li>
+    <li>Work done on both sides is kept. If the same thing was changed in both places, the side brought in last wins.</li>
+  </ol>
+  <h2>Privacy</h2>
+  <p>Anyone who knows the address can open this website, but they see an empty planner. Your data stays in this browser, in files you save, and in your private repository if you connect one. Do not type patient names or identifiers anywhere.</p>
+</div></section>
+</main>
+
+<input type="file" id="file" accept=".json,application/json,application/octet-stream" class="hide" aria-label="PhD Quest file">
+<dialog id="dlg"><form method="dialog" id="dlg-f"></form></dialog>
+<footer><div class="wrap">PhD Quest website · your data stays on your device · <span id="f-data"></span></div></footer>
+
+<script src="app.js"></script>
+</body>
+</html>
