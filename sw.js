@@ -1,5 +1,5 @@
 // Lets the website open without internet. Always prefers the newest version when online.
-const CACHE = 'phdquest-v4';
+const CACHE = 'phdquest-v5';
 const FILES = ['./', 'style.css', ...['app', 'screens', 'academy', 'store', 'rules', 'academy-rules', 'ui', 'icons', 'xlsx'].map(f => f + '.js'), 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('phdquest-') && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));
