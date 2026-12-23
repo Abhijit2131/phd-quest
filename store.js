@@ -385,20 +385,28 @@ export function bringIn(text) {
   if (env.device === 'phone') { adopt(env, 'merge'); return 'Phone changes added: ' + count(); }
   return { ask: `This website file was saved ${env.savedAt ? new Date(env.savedAt).toLocaleString() : 'at an unknown time'}. It will replace the plan, drafts, work log and progress here. Save a backup first if you are unsure.`, go() { adopt(env, 'replace'); return 'Replaced: ' + count(); } };
 }
-// ---------------------------------------------------------------- private link
-// private.bin holds the owner's lessons and plan, locked with AES-256-GCM. The key is only in their own link, after the #,
-// and browsers never send that part to a server. Without the link the file cannot be read.
+// ---------------------------------------------------------------- private link and PIN
+// private.bin holds the owner's lessons and plan, locked with AES-256-GCM. Opening it takes two things: the long key in the
+// owner's private link (after the #, which browsers never send to a server) and the PIN. Neither is stored in this repository.
 const LINK = 'phdquest-link', bytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-export const linkKey = () => read(LINK)?.key;
-/** Opens the locked file. Later visits use the remembered key, and only read the file again after it has changed. */
-export async function openLink(key) {
-  const old = read(LINK), first = !!key; key ||= old?.key; if (!key) return ''; let b;
-  try { const r = await fetch('private.bin', { cache: 'no-cache' }); if (!r.ok) throw 0; b = new Uint8Array(await r.arrayBuffer()); } catch { if (first) throw new Error('Your lessons could not be downloaded. Check the internet connection and open your private link again.'); return ''; }
-  const mark = String(b.slice(0, 12)); if (old?.mark === mark && old.key === key && academy) return first ? 'Your lessons and plan are already here.' : '';
-  let text; try { const k = await crypto.subtle.importKey('raw', bytes(key), 'AES-GCM', false, ['decrypt']), z = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, k, b.slice(12)); text = await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); } catch { if (first) throw new Error('This link is not complete, or it is an old one. Copy the whole link and open it again.'); return ''; }
-  const said = bringIn(text); localStorage.setItem(LINK, JSON.stringify({ key, mark })); return first ? said : 'Your lessons were updated.';
+const link = () => { const l = read(LINK); return l?.v === 2 ? l : null; };
+export const linkKey = () => link()?.key;
+export const oldLink = () => !!read(LINK) && !link();
+export const pinWait = () => Math.max(0, Math.ceil(((read(TRIES)?.until || 0) - now()) / 1000));
+const TRIES = 'phdquest-tries';
+function wrongPin() { const n = (read(TRIES)?.n || 0) + 1; localStorage.setItem(TRIES, JSON.stringify({ n, until: n < 5 ? 0 : now() + Math.min(900, 30 * 2 ** (n - 5)) * 1000 })); return new Error(n < 5 ? 'Wrong PIN. Try again.' : `Wrong PIN. Wait ${pinWait()} seconds before the next try.`); }
+/** Checks the PIN by unlocking the file with it. Returns what to tell the user, if anything. */
+export async function unlock(pin, key) {
+  const old = link(), first = !!key && key !== old?.key; key ||= old?.key; if (pinWait()) throw new Error(`Wait ${pinWait()} seconds before the next try.`);
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
+  const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes(key), iterations: 600000 }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  let b; try { const r = await fetch('private.bin', { cache: 'no-cache' }); if (!r.ok) throw 0; b = new Uint8Array(await r.arrayBuffer()); } catch { throw new Error('The website could not check the PIN. Connect to the internet and try again.'); }
+  let z; try { z = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, k, b.slice(12)); } catch { throw wrongPin(); }
+  localStorage.removeItem(TRIES); const mark = String(b.slice(0, 12)); let said = '';
+  if (old?.mark !== mark || !academy) { said = bringIn(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text()); if (!first) said = 'Your lessons were updated.'; }
+  localStorage.setItem(LINK, JSON.stringify({ v: 2, key, mark })); return said;
 }
-export function forget() { [LS, GH, PACK, TIMER, LINK].forEach(k => localStorage.removeItem(k)); }
+export function forget() { [LS, GH, PACK, TIMER, LINK, TRIES].forEach(k => localStorage.removeItem(k)); }
 
 // ---------------------------------------------------------------- GitHub (optional, private repository only)
 export let gh = read(GH), sync = { busy: false, err: null, at: 0 };

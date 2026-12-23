@@ -76,21 +76,39 @@ function party() {
 
 St.listen(part => { if (part === 'sync') { const b = $('sync'); if (b) b.outerHTML = Plan.syncLine(); } else if (route) draw(); },
   c => { if (St.P().animations === false) return toast([c.xp ? `+${c.xp} XP` : '', c.reason, c.level && 'New level: ' + c.level, ...(c.badges || [])].filter(Boolean).join(' · ')); queue.push(c); if (queue.length === 1) party(); }, toast);
-addEventListener('hashchange', () => { if (!link()) enter(); });
-/** The owner's private link: #k= and the key. The key leaves the address at once, so it is not shared by accident. */
-function link() {
-  const m = /^#\/?k=([\w-]*)/.exec(location.hash); if (!m) return false;
-  history.replaceState(null, '', '#/' + (St.S.starter ? 'home' : route || 'home')); if (St.S.starter) V.wait = true; if (route) draw(); else { enter(); if (St.S.starter) { V.wait = true; draw(); } }
-  St.openLink(m[1].length === 43 ? m[1] : 'x').then(toast, x => ask({ title: 'Your link did not open', body: p(x.message), ok: '', cancel: 'Close' })).finally(() => { V.wait = false; fresh = true; draw(); }); return true;
+// The lock: with a private link in this browser, nothing is shown before the PIN is right. It returns after five minutes away.
+let open = false, newKey = '', hiddenAt = 0;
+const parts = () => ['nav', 'main', 'fab'].map($);
+/** The owner's private link: #p= and the key. The key leaves the address at once, so it is not shared by accident. */
+function readLink() {
+  const m = /^#\/?([pk])=([\w-]*)/.exec(location.hash); if (!m) return false; history.replaceState(null, '', '#/' + (route || 'home'));
+  if (m[1] === 'p' && m[2].length === 43) { newKey = m[2]; lock(); return true; }
+  setTimeout(() => ask({ title: 'This link did not open', body: p(m[1] === 'k' ? 'This is the old link. Open the new private link, which asks for your PIN.' : 'The link is not complete. Copy the whole link and open it again.'), ok: '', cancel: 'Close' }), 300); return false;
 }
+/** A browser that used the link from before the PIN stays closed until the new link is opened. Its data is kept. */
+function askNewLink() { $('lock').className = ''; $('lock').innerHTML = `<form>${icon('lock')}<h1>PhD Quest</h1><p>This website now has a PIN. Open your new private link in this browser once. Your plan and progress here are kept.</p></form>`; }
+function lock() {
+  open = false; const d = $('dlg'); if (d.open) d.close(); Plan.flush(); parts().forEach(x => { x.inert = true; x.style.visibility = 'hidden'; }); $('toast').classList.remove('on');
+  const l = $('lock'); l.className = ''; l.innerHTML = `<form>${icon('lock')}<h1>PhD Quest</h1><p id="pin-t">Enter your PIN to open it.</p><input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-labelledby="pin-t"><p class="err" role="alert"></p><button class="btn wide">Open</button></form>`;
+  const f = l.firstChild, i = $('pin'), say = t => { f.querySelector('.err').textContent = t; }; let busy = false;
+  f.onsubmit = async e => {
+    e.preventDefault(); if (busy) return; if (!/^\d{6}$/.test(i.value)) return say('Your PIN has 6 digits.'); busy = true; say(''); f.querySelector('span')?.remove(); f.lastChild.disabled = true; f.lastChild.textContent = 'Opening…';
+    try { const t = await St.unlock(i.value, newKey); newKey = ''; l.className = 'hide'; l.innerHTML = ''; unlocked(!t); if (t) toast(t); } catch (x) { say(x.message); i.value = ''; f.lastChild.disabled = false; f.lastChild.textContent = 'Open'; i.focus(); } busy = false;
+  };
+  i.oninput = () => { say(''); if (i.value.length === 6) f.requestSubmit(); }; i.focus();
+}
+/** keep: come back to the same page as it was, with a half-written form still in it. */
+function unlocked(keep) { open = true; parts().forEach(x => { x.inert = false; x.style.visibility = ''; }); St.freshPlan(); if (!route) enter(); else if (!keep) { fresh = true; draw(); } St.pull(); }
+Plan.actions.lock = actions.lock = lock;
+addEventListener('hashchange', () => { if (!readLink() && open) enter(); });
 addEventListener('storage', e => St.otherTab(e.key));
-document.addEventListener('visibilitychange', () => { if (document.hidden) { Plan.flush(); St.save(); } else { St.freshPlan(); St.gh ? St.pull() : draw(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { hiddenAt = Date.now(); Plan.flush(); St.save(); } else if (open && St.linkKey() && hiddenAt && Date.now() - hiddenAt > 3e5) lock(); else if (open) { St.freshPlan(); St.gh ? St.pull() : draw(); } });
 addEventListener('pagehide', () => { Plan.flush(); leave?.(); });
-setInterval(() => { if (!document.hidden) St.pull(); }, 60000);
+setInterval(() => { if (!document.hidden && open) St.pull(); }, 60000);
 setInterval(() => { const n = main.querySelector('[data-tick]'); if (n) actions.tick?.(null, n, V, ctx); }, 1000);
 matchMedia('(prefers-color-scheme: light)').onchange = () => draw();
 
 $('nav').innerHTML = '<div class="logo">PhD Quest</div>' + TABS.map(([r, l, i]) => `<a href="#/${r}" data-t="${r}">${icon(i)}<span>${l}</span></a>`).join('');
 $('fab').innerHTML = icon('add');
-St.load(); St.freshPlan(); if (!link()) { enter(); St.openLink().then(t => t && toast(t)); } St.pull();
+St.load(); if (!readLink()) St.linkKey() ? lock() : St.oldLink() ? askNewLink() : unlocked();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
