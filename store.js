@@ -385,7 +385,20 @@ export function bringIn(text) {
   if (env.device === 'phone') { adopt(env, 'merge'); return 'Phone changes added: ' + count(); }
   return { ask: `This website file was saved ${env.savedAt ? new Date(env.savedAt).toLocaleString() : 'at an unknown time'}. It will replace the plan, drafts, work log and progress here. Save a backup first if you are unsure.`, go() { adopt(env, 'replace'); return 'Replaced: ' + count(); } };
 }
-export function forget() { [LS, GH, PACK, TIMER].forEach(k => localStorage.removeItem(k)); }
+// ---------------------------------------------------------------- private link
+// private.bin holds the owner's lessons and plan, locked with AES-256-GCM. The key is only in their own link, after the #,
+// and browsers never send that part to a server. Without the link the file cannot be read.
+const LINK = 'phdquest-link', bytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+export const linkKey = () => read(LINK)?.key;
+/** Opens the locked file. Later visits use the remembered key, and only read the file again after it has changed. */
+export async function openLink(key) {
+  const old = read(LINK), first = !!key; key ||= old?.key; if (!key) return ''; let b;
+  try { const r = await fetch('private.bin', { cache: 'no-cache' }); if (!r.ok) throw 0; b = new Uint8Array(await r.arrayBuffer()); } catch { if (first) throw new Error('Your lessons could not be downloaded. Check the internet connection and open your private link again.'); return ''; }
+  const mark = String(b.slice(0, 12)); if (old?.mark === mark && old.key === key && academy) return first ? 'Your lessons and plan are already here.' : '';
+  let text; try { const k = await crypto.subtle.importKey('raw', bytes(key), 'AES-GCM', false, ['decrypt']), z = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, k, b.slice(12)); text = await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); } catch { if (first) throw new Error('This link is not complete, or it is an old one. Copy the whole link and open it again.'); return ''; }
+  const said = bringIn(text); localStorage.setItem(LINK, JSON.stringify({ key, mark })); return first ? said : 'Your lessons were updated.';
+}
+export function forget() { [LS, GH, PACK, TIMER, LINK].forEach(k => localStorage.removeItem(k)); }
 
 // ---------------------------------------------------------------- GitHub (optional, private repository only)
 export let gh = read(GH), sync = { busy: false, err: null, at: 0 };

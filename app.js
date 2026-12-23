@@ -76,7 +76,13 @@ function party() {
 
 St.listen(part => { if (part === 'sync') { const b = $('sync'); if (b) b.outerHTML = Plan.syncLine(); } else if (route) draw(); },
   c => { if (St.P().animations === false) return toast([c.xp ? `+${c.xp} XP` : '', c.reason, c.level && 'New level: ' + c.level, ...(c.badges || [])].filter(Boolean).join(' · ')); queue.push(c); if (queue.length === 1) party(); }, toast);
-addEventListener('hashchange', enter);
+addEventListener('hashchange', () => { if (!link()) enter(); });
+/** The owner's private link: #k= and the key. The key leaves the address at once, so it is not shared by accident. */
+function link() {
+  const m = /^#\/?k=([\w-]*)/.exec(location.hash); if (!m) return false;
+  history.replaceState(null, '', '#/' + (St.S.starter ? 'home' : route || 'home')); if (St.S.starter) V.wait = true; if (route) draw(); else { enter(); if (St.S.starter) { V.wait = true; draw(); } }
+  St.openLink(m[1].length === 43 ? m[1] : 'x').then(toast, x => ask({ title: 'Your link did not open', body: p(x.message), ok: '', cancel: 'Close' })).finally(() => { V.wait = false; fresh = true; draw(); }); return true;
+}
 addEventListener('storage', e => St.otherTab(e.key));
 document.addEventListener('visibilitychange', () => { if (document.hidden) { Plan.flush(); St.save(); } else { St.freshPlan(); St.gh ? St.pull() : draw(); } });
 addEventListener('pagehide', () => { Plan.flush(); leave?.(); });
@@ -86,5 +92,5 @@ matchMedia('(prefers-color-scheme: light)').onchange = () => draw();
 
 $('nav').innerHTML = '<div class="logo">PhD Quest</div>' + TABS.map(([r, l, i]) => `<a href="#/${r}" data-t="${r}">${icon(i)}<span>${l}</span></a>`).join('');
 $('fab').innerHTML = icon('add');
-St.load(); St.freshPlan(); enter(); St.pull();
+St.load(); St.freshPlan(); if (!link()) { enter(); St.openLink().then(t => t && toast(t)); } St.pull();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
