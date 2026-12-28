@@ -162,6 +162,9 @@ function vivaQ(V, v, id) {
 }
 // Every Academy screen needs the lessons, so it asks for the private file while they are missing.
 export const screens = Object.fromEntries(Object.entries(raw).map(([k, f]) => [k, (V, ...a) => { const v = view(); return v ? f(V, v, ...a) : (k === 'academy' ? '<h1>PhD Mastery Academy</h1>' : top('PhD Mastery Academy')) + needFile('Your lessons, quizzes and results'); }]));
+// Independent interactive learning studio. Private content is loaded by the studio, not this app.
+const originalAcademyHome = screens.academy;
+screens.academy = (V, ...args) => originalAcademyHome(V, ...args) + '<div class="card"><h3>PhD Learning Studio</h3><p>Beginner-to-advanced illustrated lessons, virtual lab, practice, evidence and an offline copy of the private implementation guide.</p><a class="btn out wide" href="learning-studio/">Open Learning Studio →</a></div>';
 let part = '';
 screens['academy/lesson'].enter = (V, id) => {
   if (!St.academy?.lesson(id)) return; St.study.open(id); let from = document.hidden ? 0 : Date.now();
